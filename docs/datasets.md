@@ -104,6 +104,11 @@ costs diversity, a missed merge leaks a copy into the test set.
 - **Label refinement:** if a cluster's other members agree on one specific
   class (e.g. the v11 copy says `vapour_plume`), the representative's
   `leak_unspecified` boxes take that class.
+- **Watermark audit:** OCR (tesseract) for stock keywords on every image of
+  web-scraped sources and one image per cluster elsewhere. It caught all
+  known Shutterstock clusters, but a visual check of 30 unflagged web
+  images still found 2 stock marks (Getty, Dreamstime) plus captioned
+  infographics, so treat the flag as a lower bound.
 - **Train-only images:** background images (no boxes, from a leak source)
   and stock-watermarked clusters (the model could learn the watermark as a
   shortcut). Nearly all background images are yshqq drone shots of intact
@@ -124,6 +129,14 @@ costs diversity, a missed merge leaks a copy into the test set.
 Every Roboflow source states CC BY 4.0 (read from the Roboflow API on
 2026-12-03); D-Fire is CC0 except images prefixed `PublicDataset`, which keep
 their original terms. Attribution for each source is in `data/sources.yaml`.
+
+**Overlays:** many web images carry baked-in grey rectangles, arrows or
+captions, often placed over the leak (they are in the uploads, not Roboflow
+augmentation). Like watermarks they are a shortcut a detector can learn;
+v1 relabelling should flag them. Augmented copies: for some clusters only
+Roboflow's augmented copies exist (v11 exports only augmented training
+images), so a few val/test images are greyscale or colour-shifted copies;
+`labels.csv` marks them in `augmented`.
 
 **Caveat:** several leak sources were scraped from the web and include stock
 photos (Shutterstock watermarks are visible in SPE-234818-MS figures). A

@@ -93,6 +93,11 @@ def main() -> None:
                  split_rows), "",
            "Background = no boxes but from a leak source (train only). "
            "Explicit negatives = intact pipes, smoke, or images labelled only 'no leak'.", ""]
+    aug = Counter(r["split"] for r in labels if r["type"] == "leak" and r.get("augmented") == "1")
+    md += [f"Leak images that exist only as Roboflow-augmented copies (no original in any export): "
+           f"train {aug['train']}, val {aug['val']}, test {aug['test']}. Their photometric/geometric "
+           "changes (greyscale, hue, brightness, crops; rotations and shear in yshqq and f49sx) "
+           "are listed per source in data/raw/<source>/version.json.", ""]
     strat = Counter((r["stratum"], r["split"]) for r in labels)
     strata = sorted({k[0] for k in strat})
     md += ["### By stratum", "",

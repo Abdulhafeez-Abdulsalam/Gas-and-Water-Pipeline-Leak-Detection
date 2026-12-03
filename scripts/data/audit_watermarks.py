@@ -4,8 +4,10 @@ Several leak sources were scraped from the web; a detector trained on them can
 learn the watermark as a shortcut. make_splits.py keeps flagged clusters in
 train only.
 
-OCR is slow (seconds per image), so one image per duplicate cluster is read:
-the largest member. A cluster is flagged if that image shows a stock keyword.
+Sources marked web_scraped in the registry have every distinct image read
+(the largest copy of a cluster is often a crop without the mark); other
+sources have one image per duplicate cluster read, the largest member.
+make_splits.py flags a cluster if any member is flagged.
 Each image is read twice (as is and inverted, since stock watermarks are
 semi-transparent white text), with sparse-text segmentation (--psm 11).
 
@@ -77,15 +79,22 @@ def main() -> None:
     if out.exists():
         done = {r["uid"]: r for r in csv.DictReader(open(out))}
 
-    roles = {s["id"]: s["role"] for s in load_registry()["sources"]}
+    reg = load_registry()["sources"]
+    roles = {s["id"]: s["role"] for s in reg}
+    web = {s["id"] for s in reg if s.get("web_scraped")}
     clusters = {r["uid"]: r["cluster"] for r in csv.DictReader(open(INTERIM / "clusters.csv"))}
     members: dict[str, dict[str, dict]] = defaultdict(dict)
     for r in csv.DictReader(open(INTERIM / "manifest.csv")):
         if roles.get(r["source_id"]) in ("leak_pool", "negative") and r["source_id"] not in a.skip:
             members[clusters[r["uid"]]][r["uid"]] = r
     names = {p.stem: p.name for p in POOL.iterdir()}
-    picks = [max(m.values(), key=lambda r: (int(r["width"]) * int(r["height"]), r["uid"]))
-             for m in members.values() if not done.keys() & m.keys()]
+    picks = {r["uid"]: r for m in members.values() for r in m.values()
+             if r["source_id"] in web and r["uid"] not in done}
+    for m in members.values():
+        if not any(r["source_id"] in web for r in m.values()) and not done.keys() & m.keys():
+            r = max(m.values(), key=lambda r: (int(r["width"]) * int(r["height"]), r["uid"]))
+            picks[r["uid"]] = r
+    picks = list(picks.values())
     picks.sort(key=lambda r: (roles[r["source_id"]] != "leak_pool", r["uid"]))
     print(f"OCR on {len(picks)} cluster images ({len(done)} earlier results kept)")
     t = time.time()

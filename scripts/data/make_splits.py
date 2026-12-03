@@ -132,13 +132,13 @@ def main() -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     fields = ["uid", "cluster", "split", "type", "stratum", "source_id", "sources", "families",
-              "n_members", "watermark", "width", "height", "boxes"]
+              "n_members", "watermark", "augmented", "width", "height", "boxes"]
     with open(OUT / "labels.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         for r in sorted(reps, key=lambda r: r["uid"]):
             w.writerow({**r, "sources": ";".join(r["sources"]), "families": ";".join(r["families"]),
-                        "watermark": int(r["watermark"]), "boxes": json.dumps(r["boxes"])})
+                        "watermark": int(r["watermark"]), "augmented": int(r["augmented"]), "boxes": json.dumps(r["boxes"])})
     for s in RATIOS:
         (OUT / f"{s}.txt").write_text("".join(f"{r['uid']}\n" for r in sorted(reps, key=lambda r: r["uid"]) if r["split"] == s))
 
