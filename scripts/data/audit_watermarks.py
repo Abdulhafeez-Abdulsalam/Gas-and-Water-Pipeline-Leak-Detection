@@ -14,8 +14,10 @@ Keywords were chosen on the 133 v11 val/test images plus 40 b-pavve images:
 are not used. Tesseract misreads "shutterstock" as "shutterstuck",
 "shuttersteck" etc., so the pattern is loose.
 
-Incremental: images already in watermarks.csv are kept, and clusters with an
-audited member are skipped (use --fresh to redo everything). make_splits.py
+Incremental: results are appended as they finish, images already in
+watermarks.csv are kept, and clusters with an audited member are skipped, so
+an interrupted run resumes (use --fresh to redo everything). Leak-source
+clusters are read first. make_splits.py
 flags a cluster if any member is flagged, so re-clustering needs no re-run.
 
 Output: data/interim/watermarks.csv (uid, source_id, watermark, hits).
@@ -26,6 +28,7 @@ from __future__ import annotations
 import argparse
 import csv
 import multiprocessing as mp
+import os
 import re
 import sys
 import time
@@ -39,6 +42,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import INTERIM, load_registry  # noqa: E402
 
 POOL = INTERIM / "pool" / "images"
+FIELDS = ["uid", "source_id", "watermark", "hits"]
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")   # one tesseract thread per worker process
 KEYWORDS = re.compile(
     r"shut+er|sh?utterst|stock|alamy|dreamstime|getty|depositphoto|123rf|freepik|vecteezy|adobe|image\s*id",
     re.I)
@@ -67,7 +72,9 @@ def main() -> None:
     a = ap.parse_args()
     out = INTERIM / "watermarks.csv"
     done = {}
-    if out.exists() and not a.fresh:
+    if out.exists() and a.fresh:
+        out.unlink()
+    if out.exists():
         done = {r["uid"]: r for r in csv.DictReader(open(out))}
 
     roles = {s["id"]: s["role"] for s in load_registry()["sources"]}
@@ -79,19 +86,29 @@ def main() -> None:
     names = {p.stem: p.name for p in POOL.iterdir()}
     picks = [max(m.values(), key=lambda r: (int(r["width"]) * int(r["height"]), r["uid"]))
              for m in members.values() if not done.keys() & m.keys()]
+    picks.sort(key=lambda r: (roles[r["source_id"]] != "leak_pool", r["uid"]))
     print(f"OCR on {len(picks)} cluster images ({len(done)} earlier results kept)")
     t = time.time()
-    with mp.Pool() as pool:
-        res = dict(pool.imap_unordered(_ocr, [(r["uid"], names[r["uid"]]) for r in picks], chunksize=4))
-    for r in picks:
-        hits = res[r["uid"]]
-        done[r["uid"]] = {"uid": r["uid"], "source_id": r["source_id"],
-                          "watermark": int(bool(hits)), "hits": " ".join(hits)}
-    with open(out, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["uid", "source_id", "watermark", "hits"])
+    src = {r["uid"]: r["source_id"] for r in picks}
+    new = not out.exists()
+    n = 0
+    with open(out, "a", newline="") as f, mp.Pool() as pool:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        if new:
+            w.writeheader()
+        jobs = [(r["uid"], names[r["uid"]]) for r in picks]
+        for i, (uid, hits) in enumerate(pool.imap_unordered(_ocr, jobs, chunksize=2), 1):
+            row = {"uid": uid, "source_id": src[uid], "watermark": int(bool(hits)), "hits": " ".join(hits)}
+            w.writerow(row)
+            f.flush()
+            done[uid] = row
+            n += bool(hits)
+            if i % 100 == 0:
+                print(f"{i}/{len(picks)} read, {n} flagged, {time.time() - t:.0f}s", flush=True)
+    with open(out, "w", newline="") as f:     # rewrite sorted
+        w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(done[u] for u in sorted(done))
-    n = sum(bool(h) for h in res.values())
     print(f"{n}/{len(picks)} new images flagged in {time.time() - t:.0f}s -> {out}")
 
 
