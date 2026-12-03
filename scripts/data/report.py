@@ -39,9 +39,14 @@ def main() -> None:
             rows.append([s["id"], s["role"], "not downloaded", "", "", ""])
             continue
         uids = {r["uid"] for r in m}
-        cl = {clus[u] for u in uids if u in clus}   # quarantined/excluded sources are not clustered
         boxes = Counter(b[0] for r in m for b in json.loads(r["boxes"]))
-        rows.append([s["id"], s["role"], len(m), len(uids), len(cl) or "not clustered",
+        if s["role"] in ("quarantine", "excluded"):   # left out of dedup
+            others = {u for r in man if r["source_id"] != s["id"] for u in [r["uid"]]}
+            shared = len(uids & others)
+            ncl = f"not clustered ({shared} byte-identical to used sources)" if shared else "not clustered"
+        else:
+            ncl = len({clus[u] for u in uids})
+        rows.append([s["id"], s["role"], len(m), len(uids), ncl,
                      ", ".join(f"{k} {v}" for k, v in boxes.most_common()) or "-"])
     S["sources"] = rows
     md = ["# P1 v0 dataset summary", "",

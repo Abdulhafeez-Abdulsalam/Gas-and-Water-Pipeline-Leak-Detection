@@ -1,0 +1,177 @@
+{
+ "sources": [
+  [
+   "rf_gasleak_v11",
+   "leak_pool",
+   3586,
+   3321,
+   225,
+   "vapour_plume 1210, liquid_leak 1067, pipe_damage 231, leak_unspecified 144"
+  ],
+  [
+   "rf_gasleak_v12",
+   "leak_pool",
+   6033,
+   4882,
+   234,
+   "leak_unspecified 4766"
+  ],
+  [
+   "rf_pipeleak_yshqq",
+   "leak_pool",
+   3399,
+   3399,
+   945,
+   "liquid_leak 2883"
+  ],
+  [
+   "rf_pipeleak_bpavve",
+   "leak_pool",
+   641,
+   531,
+   112,
+   "vapour_plume 415, liquid_leak 196, pipe_damage 30"
+  ],
+  [
+   "rf_leakdet_chandu",
+   "leak_pool",
+   135,
+   135,
+   126,
+   "leak_unspecified 68"
+  ],
+  [
+   "rf_leaks_f49sx",
+   "leak_pool",
+   390,
+   390,
+   39,
+   "liquid_leak 581"
+  ],
+  [
+   "rf_leaking_nattahnuch",
+   "excluded",
+   278,
+   278,
+   "not clustered",
+   "leak_unspecified 454"
+  ],
+  [
+   "rf_gasleak_demo",
+   "leak_pool",
+   163,
+   163,
+   25,
+   "vapour_plume 164"
+  ],
+  [
+   "rf_gasleak_fooyin",
+   "leak_pool",
+   40,
+   40,
+   5,
+   "vapour_plume 80"
+  ],
+  [
+   "rf_leak_pzu8f",
+   "quarantine",
+   3041,
+   3041,
+   "not clustered (645 byte-identical to used sources)",
+   "leak_unspecified 35765"
+  ],
+  [
+   "rf_pipeline_mariem",
+   "negative",
+   2792,
+   2792,
+   1293,
+   "-"
+  ],
+  [
+   "dfire_smoke",
+   "negative",
+   6993,
+   6880,
+   3578,
+   "-"
+  ],
+  [
+   "gasdb_rgb",
+   "negative",
+   "not downloaded",
+   "",
+   "",
+   ""
+  ]
+ ],
+ "v11_leakage": [
+  [
+   "valid",
+   49,
+   49,
+   "100%"
+  ],
+  [
+   "test",
+   84,
+   82,
+   "98%"
+  ]
+ ],
+ "splits": [
+  [
+   "train",
+   3535,
+   555,
+   2563,
+   417,
+   20,
+   533,
+   22,
+   70
+  ],
+  [
+   "val",
+   670,
+   120,
+   550,
+   0,
+   4,
+   129,
+   5,
+   14
+  ],
+  [
+   "test",
+   669,
+   119,
+   550,
+   0,
+   4,
+   113,
+   5,
+   14
+  ]
+ ],
+ "lofo": [
+  [
+   "rf_leaks_f49sx",
+   4835,
+   39,
+   0
+  ],
+  [
+   "rf_pipeleak_yshqq",
+   3929,
+   510,
+   18
+  ],
+  [
+   "web_pipeline",
+   4635,
+   222,
+   17
+  ]
+ ]
+}
