@@ -39,9 +39,9 @@ def main() -> None:
             rows.append([s["id"], s["role"], "not downloaded", "", "", ""])
             continue
         uids = {r["uid"] for r in m}
-        cl = {clus[u] for u in uids}
+        cl = {clus[u] for u in uids if u in clus}   # quarantined/excluded sources are not clustered
         boxes = Counter(b[0] for r in m for b in json.loads(r["boxes"]))
-        rows.append([s["id"], s["role"], len(m), len(uids), len(cl),
+        rows.append([s["id"], s["role"], len(m), len(uids), len(cl) or "not clustered",
                      ", ".join(f"{k} {v}" for k, v in boxes.most_common()) or "-"])
     S["sources"] = rows
     md = ["# P1 v0 dataset summary", "",

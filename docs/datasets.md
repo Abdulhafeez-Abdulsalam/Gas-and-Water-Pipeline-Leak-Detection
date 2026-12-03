@@ -82,9 +82,19 @@ upload, one original) versus random pairs from v11 and v12:
 1. Candidates: each image's 10 nearest images by pHash (over all 8
    rotations/mirrors), within 20 bits, plus everything within 4 bits; plus
    pairs sharing a filename stem inside one source.
-2. Verification: accept if pHash ≤ 4, or ≥ 40 ORB inliers, or (too little
-   texture for keypoints and pHash ≤ 10).
-3. Union-find turns accepted pairs into clusters.
+2. Verification within one source: accept if pHash ≤ 4, or ≥ 40 ORB
+   inliers, or (too little texture for keypoints and pHash ≤ 10).
+3. Verification across sources: accept if ≥ 50 ORB inliers, or pHash ≤ 4
+   with ≥ 20 inliers. The hash-only and low-texture shortcuts merged dark
+   D-Fire night scenes with unrelated photos when applied across sources.
+4. Union-find turns accepted pairs into clusters. Quarantined and excluded
+   sources are not clustered, so they cannot bridge clusters.
+
+Checks: 32 random accepted pairs from the weakest evidence bands (ORB 40–99,
+hash-only, low-texture) were all true copies or frames of one video. All
+cross-source false merges found by inspection came from the shortcuts in
+step 3, now removed. The thresholds stay low on purpose: a false merge only
+costs diversity, a missed merge leaks a copy into the test set.
 
 ## Splits
 
@@ -94,14 +104,19 @@ upload, one original) versus random pairs from v11 and v12:
 - **Label refinement:** if a cluster's other members agree on one specific
   class (e.g. the v11 copy says `vapour_plume`), the representative's
   `leak_unspecified` boxes take that class.
-- **Train-only images:** background images (no boxes, from a leak source;
-  may be a crop that cut the leak out) and stock-watermarked clusters
-  (the model could learn the watermark as a shortcut).
+- **Train-only images:** background images (no boxes, from a leak source)
+  and stock-watermarked clusters (the model could learn the watermark as a
+  shortcut). Nearly all background images are yshqq drone shots of intact
+  HDPE pipe, but about 1 in 24 in a random sample showed an unlabelled
+  spray, so they are not trusted as test negatives until relabelled.
 - **Pooled split:** 70/15/15 of clusters, stratified by primary class or
   negative source, seed `20261203`.
 - **Leave-one-family-out folds** (`data/splits/p1_v0/lofo/`): test on one
   source family, train on the others; clusters shared across families are
-  dropped from that fold. This measures generalisation to unseen sources,
+  dropped from that fold. A family is a lineage (`family` in the registry):
+  v11, v12, b-pavve and chandu are one family (`web_pipeline`) because v11
+  and v12 were built from the other two. Families with at least 30 leak
+  clusters get a fold. This measures generalisation to unseen sources,
   which a random split cannot.
 
 ## Licences

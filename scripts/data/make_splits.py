@@ -41,11 +41,8 @@ from common import INTERIM, RAW, SPLITS, load_registry  # noqa: E402
 SEED = 20261203
 RATIOS = {"train": 0.70, "val": 0.15, "test": 0.15}
 OUT = SPLITS / "p1_v0"
+LOFO_MIN = 30   # leak clusters a family needs to get its own fold
 SPECIFIC = {"vapour_plume", "liquid_leak", "pipe_damage"}
-
-
-def family(source_id: str) -> str:
-    return "gas-leak" if source_id.startswith("rf_gasleak_v1") else source_id
 
 
 def augmented(src: dict, orig_split: str) -> bool:
@@ -59,6 +56,10 @@ def augmented(src: dict, orig_split: str) -> bool:
 
 def main() -> None:
     reg = {s["id"]: s for s in load_registry()["sources"]}
+
+    def family(source_id: str) -> str:
+        return reg[source_id].get("family", source_id)
+
     order = {sid: i for i, sid in enumerate(reg)}
     clusters = {r["uid"]: r["cluster"] for r in csv.DictReader(open(INTERIM / "clusters.csv"))}
     wm_path = INTERIM / "watermarks.csv"
@@ -146,7 +147,7 @@ def main() -> None:
     lofo.mkdir(exist_ok=True)
     fam_counts = Counter(r["families"][0] for r in reps if len(r["families"]) == 1 and r["type"] == "leak")
     for fam, n in sorted(fam_counts.items()):
-        if n < 50:
+        if n < LOFO_MIN:
             continue
         test = [r["uid"] for r in reps if r["families"] == [fam] and r["type"] != "background" and not r["watermark"]]
         train = [r["uid"] for r in reps if fam not in r["families"]]

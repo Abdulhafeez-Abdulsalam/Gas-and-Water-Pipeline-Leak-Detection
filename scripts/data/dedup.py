@@ -11,8 +11,16 @@ Two stages, calibrated on known augmented copies in the Roboflow exports
    also candidates, which catches sheared/rotated copies the hash misses.
 2. Verification: ORB keypoints matched with a ratio test and a RANSAC
    homography. Copies measured 372-816 inlier matches; unrelated images 0-10.
-   Pairs within AUTO_ACCEPT bits are accepted without ORB (handles images
-   with too little texture for keypoints).
+   Within one source, pairs within AUTO_ACCEPT bits are accepted without ORB
+   and low-texture pairs within LOW_TEXTURE_MAX bits are accepted (video
+   frames, plain backgrounds). Across sources these shortcuts merged dark
+   night scenes from D-Fire with unrelated photos, so cross-source pairs
+   need ORB evidence: >= CROSS_AUTO_INLIERS with a near-identical hash, or
+   >= CROSS_MIN_INLIERS otherwise. Over-merging only costs diversity; a
+   missed merge leaks, so the bars stay low.
+
+Quarantined and excluded sources are left out so they cannot bridge
+clusters of sources that are used.
 
 Accepted pairs are merged with union-find. Outputs:
   data/interim/dedup_pairs.csv   every candidate pair with its evidence
@@ -31,12 +39,14 @@ import numpy as np
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import INTERIM  # noqa: E402
+from common import INTERIM, load_registry  # noqa: E402
 
 POOL = INTERIM / "pool" / "images"
 CANDIDATE_MAX = 20
 AUTO_ACCEPT = 4
 MIN_INLIERS = 40
+CROSS_MIN_INLIERS = 50
+CROSS_AUTO_INLIERS = 20
 LOW_TEXTURE_KP = 30
 LOW_TEXTURE_MAX = 10
 ORB_WIDTH = 320
@@ -91,14 +101,17 @@ def _inliers(a, b) -> int:
 
 
 def _verify(job):
-    ua, ub, dist, mirrored = job
-    if dist <= AUTO_ACCEPT:
+    ua, ub, dist, mirrored, same_source = job
+    if same_source and dist <= AUTO_ACCEPT:
         return ua, ub, dist, int(mirrored), -1, 1
     a = _desc[ua]
     b = _orb(POOL / _desc[ub][2], mirror=True) if mirrored else _desc[ub][:2]
     n = _inliers(a[:2], b)
-    low_texture = min(len(a[0]), len(b[0])) < LOW_TEXTURE_KP
-    ok = dist <= AUTO_ACCEPT or n >= MIN_INLIERS or (low_texture and dist <= LOW_TEXTURE_MAX)
+    if same_source:
+        low_texture = min(len(a[0]), len(b[0])) < LOW_TEXTURE_KP
+        ok = n >= MIN_INLIERS or (low_texture and dist <= LOW_TEXTURE_MAX)
+    else:
+        ok = n >= CROSS_MIN_INLIERS or (dist <= AUTO_ACCEPT and n >= CROSS_AUTO_INLIERS)
     return ua, ub, dist, int(mirrored), n, int(ok)
 
 
@@ -119,7 +132,16 @@ class DSU:
 
 
 def main() -> None:
-    files = sorted(POOL.iterdir())
+    roles = {s["id"]: s["role"] for s in load_registry()["sources"]}
+    src: dict[str, str] = {}
+    groups: dict[tuple[str, str], set[str]] = {}
+    with open(INTERIM / "manifest.csv", newline="") as f:
+        for r in csv.DictReader(f):
+            if roles[r["source_id"]] in ("quarantine", "excluded"):
+                continue
+            src.setdefault(r["uid"], r["source_id"])   # byte-identical files: first source wins
+            groups.setdefault((r["source_id"], r["orig_stem"]), set()).add(r["uid"])
+    files = sorted(p for p in POOL.iterdir() if p.stem in src)
     print(f"{len(files)} images: computing hashes and ORB features")
     with mp.Pool() as pool:
         feats = pool.map(_features, files, chunksize=64)
@@ -153,14 +175,10 @@ def main() -> None:
                 continue
             seen.add((uids[a], uids[b]))
             dij, mir = dist(a, b)
-            jobs.append((uids[a], uids[b], dij, mir))
+            jobs.append((uids[a], uids[b], dij, mir, src[uids[a]] == src[uids[b]]))
     n_hash = len(jobs)
 
     # same filename stem inside one source
-    groups: dict[tuple[str, str], set[str]] = {}
-    with open(INTERIM / "manifest.csv", newline="") as f:
-        for r in csv.DictReader(f):
-            groups.setdefault((r["source_id"], r["orig_stem"]), set()).add(r["uid"])
     for g in groups.values():
         if 1 < len(g) <= STEM_GROUP_MAX:
             g = sorted(g, key=idx.get)
@@ -169,7 +187,7 @@ def main() -> None:
                     if (g[a], g[b]) not in seen:
                         seen.add((g[a], g[b]))
                         dij, mir = dist(idx[g[a]], idx[g[b]])
-                        jobs.append((g[a], g[b], dij, mir))
+                        jobs.append((g[a], g[b], dij, mir, src[g[a]] == src[g[b]]))
     print(f"{len(jobs)} candidate pairs ({n_hash} by hash, {len(jobs) - n_hash} by stem): verifying with ORB")
     with mp.Pool() as pool:  # forked workers inherit _desc
         results = pool.map(_verify, jobs, chunksize=256)

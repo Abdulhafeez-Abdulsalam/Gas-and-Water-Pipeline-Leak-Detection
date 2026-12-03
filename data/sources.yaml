@@ -13,6 +13,10 @@
 # P1 v0 classes (coarse, auto-mapped; see docs/datasets.md for the relabel plan):
 #   vapour_plume, liquid_leak, pipe_damage, leak_unspecified
 #
+# family: source lineage for leave-one-family-out folds (default: the id).
+#   Sources that were forked from each other share a family, so a held-out
+#   family is never seen in training through a copy.
+#
 # licence_status: confirmed = read from the provider's page/API on `checked`;
 #                 unverified = not yet read from an authoritative source.
 
@@ -28,6 +32,7 @@ sources:
     version: 11
     url: https://universe.roboflow.com/gas-leak/pipeline-leak-prediction/dataset/11
     role: leak_pool        # exact version used in SPE-234818-MS; overlap with v12 collapses in dedup
+    family: web_pipeline  # v11/v12 were built from b-pavve and chandu uploads
     licence: CC BY 4.0
     licence_status: confirmed
     licence_caveat: "Contains stock-photo images (Shutterstock watermarks seen in paper figures); the uploader cannot relicense those. Treat watermarked images as non-redistributable."
@@ -41,6 +46,7 @@ sources:
     version: 12
     url: https://universe.roboflow.com/gas-leak/pipeline-leak-prediction/dataset/12
     role: leak_pool
+    family: web_pipeline
     licence: CC BY 4.0
     licence_status: confirmed
     licence_caveat: "Same caveat as v11."
@@ -67,6 +73,7 @@ sources:
     version: 1
     url: https://universe.roboflow.com/b-pavve/pipe-leak/dataset/1
     role: leak_pool
+    family: web_pipeline
     licence: CC BY 4.0
     licence_status: confirmed
     note: "Identical counts to zbxxx/pipe-leak (641 images; crack/gas/water); only this copy is pulled."
@@ -80,6 +87,7 @@ sources:
     version: 1
     url: https://universe.roboflow.com/chandu-kamtam-chvm9/leak-detection-922zh/dataset/1
     role: leak_pool
+    family: web_pipeline
     licence: CC BY 4.0
     licence_status: confirmed
     note: "Same class counts as madupu-srilekha-vxlzg/pipeline_leakage_detection (leak 68 / no leak 90); this copy has no augmentation (135 images in v1)."
