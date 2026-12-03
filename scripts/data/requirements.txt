@@ -1,0 +1,9 @@
+# P1 data pipeline (Python 3.10+). Watermark audit also needs the tesseract binary
+# (e.g. `apt-get install tesseract-ocr`).
+numpy>=2.0
+pillow>=10
+imagehash>=4.3
+opencv-python-headless>=4.8
+pyyaml>=6
+requests>=2.31
+pytesseract>=0.3.10

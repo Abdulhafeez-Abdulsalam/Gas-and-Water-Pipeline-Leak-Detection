@@ -1,0 +1,191 @@
+# P1 dataset source registry.
+#
+# One entry per source. Scripts in scripts/data/ read this file; nothing is
+# downloaded that is not listed here. Raw data lands in data/raw/<id>/ (git-ignored).
+#
+# role:
+#   leak_pool      images with leak annotations (training/validation pool)
+#   negative       images used as hard negatives (their boxes are dropped)
+#   quarantine     downloaded but held out until relabelled
+#   excluded       downloaded but out of scope for P1 (reason in `content`)
+# class_map maps each source class to a P1 v0 class, or to:
+#   null           drop the box (image kept)
+# P1 v0 classes (coarse, auto-mapped; see docs/datasets.md for the relabel plan):
+#   vapour_plume, liquid_leak, pipe_damage, leak_unspecified
+#
+# licence_status: confirmed = read from the provider's page/API on `checked`;
+#                 unverified = not yet read from an authoritative source.
+
+p1_classes: [vapour_plume, liquid_leak, pipe_damage, leak_unspecified]
+
+sources:
+
+  # ---------------------------------------------------------------- Roboflow
+  - id: rf_gasleak_v11
+    kind: roboflow
+    workspace: gas-leak
+    project: pipeline-leak-prediction
+    version: 11
+    url: https://universe.roboflow.com/gas-leak/pipeline-leak-prediction/dataset/11
+    role: leak_pool        # exact version used in SPE-234818-MS; overlap with v12 collapses in dedup
+    licence: CC BY 4.0
+    licence_status: confirmed
+    licence_caveat: "Contains stock-photo images (Shutterstock watermarks seen in paper figures); the uploader cannot relicense those. Treat watermarked images as non-redistributable."
+    checked: 2026-12-03
+    class_map: {gas: vapour_plume, water: liquid_leak, crack: pipe_damage, leak: leak_unspecified, "no leak": null}
+
+  - id: rf_gasleak_v12
+    kind: roboflow
+    workspace: gas-leak
+    project: pipeline-leak-prediction
+    version: 12
+    url: https://universe.roboflow.com/gas-leak/pipeline-leak-prediction/dataset/12
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    licence_caveat: "Same caveat as v11."
+    checked: 2026-12-03
+    class_map: {gas: vapour_plume, water: liquid_leak, crack: pipe_damage, leak: leak_unspecified, "no leak": null}
+
+  - id: rf_pipeleak_yshqq
+    kind: roboflow
+    workspace: pipe-leak
+    project: pipe-leak-yshqq
+    version: 6
+    url: https://universe.roboflow.com/pipe-leak/pipe-leak-yshqq/dataset/6
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    content: "Water jets/sprays from pipes; some intact-pipe images without boxes (inspected 2026-12-03)."
+    class_map: {leak: liquid_leak}
+
+  - id: rf_pipeleak_bpavve
+    kind: roboflow
+    workspace: b-pavve
+    project: pipe-leak
+    version: 1
+    url: https://universe.roboflow.com/b-pavve/pipe-leak/dataset/1
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    note: "Identical counts to zbxxx/pipe-leak (641 images; crack/gas/water); only this copy is pulled."
+    checked: 2026-12-03
+    class_map: {gas: vapour_plume, water: liquid_leak, crack: pipe_damage}
+
+  - id: rf_leakdet_chandu
+    kind: roboflow
+    workspace: chandu-kamtam-chvm9
+    project: leak-detection-922zh
+    version: 1
+    url: https://universe.roboflow.com/chandu-kamtam-chvm9/leak-detection-922zh/dataset/1
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    note: "Same class counts as madupu-srilekha-vxlzg/pipeline_leakage_detection (leak 68 / no leak 90); this copy has no augmentation (135 images in v1)."
+    checked: 2026-12-03
+    class_map: {leak: leak_unspecified, "no leak": null}
+
+  - id: rf_leaks_f49sx
+    kind: roboflow
+    workspace: test-f49sx
+    project: leaks-d4eln
+    version: 4
+    url: https://universe.roboflow.com/test-f49sx/leaks-d4eln/dataset/4
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    content: "CCTV frames of liquid spilling from drums and pooling on concrete (inspected 2026-12-03)."
+    class_map: {leak: liquid_leak}
+
+  - id: rf_leaking_nattahnuch
+    kind: roboflow
+    workspace: nattahnuch
+    project: leaking
+    version: 4
+    url: https://universe.roboflow.com/nattahnuch/leaking/dataset/4
+    role: excluded         # water seepage stains on concrete bridges/tunnels: not pipelines
+    licence: CC BY 4.0
+    licence_status: confirmed
+    note: "Instance segmentation; exported as YOLO segmentation and converted to boxes."
+    content: "Seepage/efflorescence on concrete structures (inspected 2026-12-03); out of domain for P1."
+    checked: 2026-12-03
+    class_map: {Leaking: leak_unspecified}
+
+  - id: rf_gasleak_demo
+    kind: roboflow
+    workspace: demo-7vcic
+    project: gas-leak-x7van
+    version: 1
+    url: https://universe.roboflow.com/demo-7vcic/gas-leak-x7van/dataset/1
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    class_map: {gas: vapour_plume}
+
+  - id: rf_gasleak_fooyin
+    kind: roboflow
+    workspace: fooyin-university
+    project: gas-leak
+    version: 1
+    url: https://universe.roboflow.com/fooyin-university/gas-leak/dataset/1
+    role: leak_pool
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    class_map: {plume: vapour_plume}
+
+  - id: rf_leak_pzu8f
+    kind: roboflow
+    workspace: leak-adhw8
+    project: leak-pzu8f
+    version: 1
+    url: https://universe.roboflow.com/leak-adhw8/leak-pzu8f/dataset/1
+    role: quarantine       # video frames of water drips/sprays; each stream tiled into many small boxes
+    content: "Letterboxed video frames (editor watermarks, emoji overlays) of dripping/spraying water; box style incompatible with other sources and consecutive frames near-identical (inspected 2026-12-03). Needs relabelling before use."
+
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    class_map: {"0": leak_unspecified}
+
+  - id: rf_pipeline_mariem
+    kind: roboflow
+    workspace: mariem-vgz4r
+    project: object-detection-pipeline
+    version: 1
+    url: https://universe.roboflow.com/mariem-vgz4r/object-detection-pipeline/dataset/1
+    role: negative         # 3,564 "pipeline" boxes, 0 "leak" boxes: intact-pipe hard negatives
+    licence: CC BY 4.0
+    licence_status: confirmed
+    checked: 2026-12-03
+    class_map: {pipeline: null, leak: leak_unspecified}
+
+  # ------------------------------------------------------- hard negatives
+  - id: dfire_smoke
+    kind: roboflow
+    workspace: ukw-zvbya
+    project: dfire-2-full
+    version: 2             # 7,066 of D-Fire's ~21.5k images; the larger uweeaai mirror has no exportable version
+    url: https://universe.roboflow.com/ukw-zvbya/dfire-2-full/dataset/2
+    original: https://github.com/gaiasd/DFireDataset
+    role: negative         # smoke-only and empty images; fire images excluded
+    keep_if_orig_classes_subset: [smoke]
+    licence: "CC0 1.0 (original D-Fire); images prefixed PublicDataset keep their source terms"
+    licence_status: confirmed
+    note: "Pulled from a Roboflow mirror because the original is hosted on OneDrive, which this environment cannot reach. Mirror fidelity to the original must be checked (counts, augmentation)."
+    checked: 2026-12-03
+    class_map: {smoke: null, fire: null}
+
+  - id: gasdb_rgb
+    kind: gdrive_folder
+    url: https://drive.google.com/drive/folders/11t324MSRVQhptfLLu65MlPaSaPOJRf4Z
+    original: https://github.com/logic112358/RT-CAN
+    role: negative         # RGB frames of real (invisible) gas leaks: control set showing RGB limits
+    licence: "Repository MIT; data licence not stated"
+    licence_status: unverified
+    note: "Use for evaluation only until the data licence is confirmed with the authors (j.wang2@siat.ac.cn)."
+    checked: 2026-12-03
+    class_map: {}

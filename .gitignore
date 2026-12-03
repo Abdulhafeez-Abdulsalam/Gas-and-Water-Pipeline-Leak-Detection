@@ -1,0 +1,14 @@
+# Data: only the registry, split lists and reports are versioned.
+data/raw/
+data/interim/
+data/processed/
+data/review/
+
+# Training outputs
+runs/
+*.pt
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
